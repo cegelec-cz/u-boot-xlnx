@@ -535,26 +535,43 @@
 		"setenv flash_bin_start_addr 0x200000c; "     \
 		"setenv flash_env_addr 0xF00000; "     \
 		"setenv flash_erase_block_size 0x10000; "              \
+		"setenv flash_chip_size 0x1000000; "              \
 		"mw.l ${status_addr} 0xFFFFFFFF; "              \
-		"sf probe 0 0 0; "              \
-		"sf probe 0 0 0; "              \
+		"sf probe 0; "              \
 		"if itest.l *${cmd_addr} == 1; then "                 \
 			"setexpr erase_blocks *${flash_bin_size_addr} / ${flash_erase_block_size}; "  \
 			"setexpr erase_blocks ${erase_blocks} + 1; "  \
-			"setexpr erase_size %x ${erase_blocks} * ${flash_erase_block_size}; "  \
-			"setexpr filesize %x *${flash_bin_size_addr}; "  \
+			"setexpr erase_size ${erase_blocks} * ${flash_erase_block_size}; "  \
+			"setexpr filesize *${flash_bin_size_addr}; "  \
 			"sf erase 0 ${erase_size}; "  \
 			"setenv result $?; "  \
-			"mw.l ${status_addr} ${result}; "  \
 			"if test ${result} -eq 0; then "  \
 				"sf write ${flash_bin_start_addr} 0 ${filesize}; "    \
 				"setenv result $?; "    \
-				"mw.l ${status_addr} ${result}; "    \
+				"if test ${result} -eq 0; then "  \
+					"mw.l ${status_addr} 0; "                                            \
+				"else "                                            \
+					"mw.l ${status_addr} 1; "        \
+				"fi; "                                            \
+			"else "                                            \
+				"mw.l ${status_addr} 2; "                \
 			"fi; "                                            \
 		"elif itest.l *${cmd_addr} == 2; then "               \
 			"sf erase ${flash_env_addr} ${flash_erase_block_size}; "  \
 			"setenv result $?; "  \
-			"mw.l ${status_addr} ${result}; "  \
+			"if test ${result} -eq 0; then "  \
+				"mw.l ${status_addr} 0; "                                            \
+			"else "                                            \
+				"mw.l ${status_addr} 3; "        \
+			"fi; "    \
+		"elif itest.l *${cmd_addr} == 3; then "               \
+			"sf erase 0 ${flash_chip_size}; "  \
+			"setenv result $?; "  \
+			"if test ${result} -eq 0; then "  \
+				"mw.l ${status_addr} 0; "                                            \
+			"else "                                            \
+				"mw.l ${status_addr} 4; "        \
+			"fi; "    \
 		"fi\0"					  \
 	\
 	"distro_bootcmd=" BOOTENV_SET_SCSI_NEED_INIT                      \
