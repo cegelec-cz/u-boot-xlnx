@@ -528,6 +528,35 @@
 	\
 	BOOT_TARGET_DEVICES(BOOTENV_DEV)                                  \
 	\
+	"run_spi_flasher="                                         \
+		"setenv status_addr 0x2000000; "     \
+		"setenv cmd_addr 0x2000004; "     \
+		"setenv flash_bin_size_addr 0x2000008; "     \
+		"setenv flash_bin_start_addr 0x200000c; "     \
+		"setenv flash_env_addr 0xF00000; "     \
+		"setenv flash_erase_block_size 0x10000; "              \
+		"mw.l ${status_addr} 0xFFFFFFFF; "              \
+		"sf probe 0 0 0; "              \
+		"sf probe 0 0 0; "              \
+		"if itest.l *${cmd_addr} == 1; then "                 \
+			"setexpr erase_blocks *${flash_bin_size_addr} / ${flash_erase_block_size}; "  \
+			"setexpr erase_blocks ${erase_blocks} + 1; "  \
+			"setexpr erase_size %x ${erase_blocks} * ${flash_erase_block_size}; "  \
+			"setexpr filesize %x *${flash_bin_size_addr}; "  \
+			"sf erase 0 ${erase_size}; "  \
+			"setenv result $?; "  \
+			"mw.l ${status_addr} ${result}; "  \
+			"if test ${result} -eq 0; then "  \
+				"sf write ${flash_bin_start_addr} 0 ${filesize}; "    \
+				"setenv result $?; "    \
+				"mw.l ${status_addr} ${result}; "    \
+			"fi; "                                            \
+		"elif itest.l *${cmd_addr} == 2; then "               \
+			"sf erase ${flash_env_addr} ${flash_erase_block_size}; "  \
+			"setenv result $?; "  \
+			"mw.l ${status_addr} ${result}; "  \
+		"fi\0"					  \
+	\
 	"distro_bootcmd=" BOOTENV_SET_SCSI_NEED_INIT                      \
 		BOOTENV_SET_NVME_NEED_INIT                                \
 		BOOTENV_SET_IDE_NEED_INIT                                 \
